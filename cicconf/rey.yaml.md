@@ -10,10 +10,9 @@ standard cell libraries.
   `docs/`, `*.html`, `/cdl/`, the `*_svg/` directories and `*_obj_dir/`. That
   last one is verilator's build directory.
 - **`AGENTS.md`, and a `CLAUDE.md`** that points at it, for the coding
-  agents students use. It says what the repository is, where things are and
-  which commands to run. It also tells the agent to help with tools and
-  syntax but leave the design, the sizing, the explanations and the report
-  to the student, and to offer a line for the report's AI declaration. Use
+  agents. It says what a REY repository holds, which commands to run and
+  what trips people up. It is generic, since a REY IP can be anything; say
+  what the IP does in `README.md`, not here. Use
   only `${IP}`, `${CELL}`, `${ip}` and `${cell}` in it: cicconf replaces any
   other `${NAME}` with the environment variable of whoever runs `newip`.
 - **A root `Makefile`** including [main.make](../make/main.make.md), same as
