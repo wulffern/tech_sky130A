@@ -9,6 +9,13 @@ standard cell libraries.
   `*.logm`, `*.sha`, `*.raw`, `*.out`, `*.vcd`, `simulation/`, `results/`,
   `docs/`, `*.html`, `/cdl/`, the `*_svg/` directories and `*_obj_dir/`. That
   last one is verilator's build directory.
+- **`AGENTS.md`, and a `CLAUDE.md`** that points at it, for the coding
+  agents students use. It says what the repository is, where things are and
+  which commands to run. It also tells the agent to help with tools and
+  syntax but leave the design, the sizing, the explanations and the report
+  to the student, and to offer a line for the report's AI declaration. Use
+  only `${IP}`, `${CELL}`, `${ip}` and `${cell}` in it: cicconf replaces any
+  other `${NAME}` with the environment variable of whoever runs `newip`.
 - **A root `Makefile`** including [main.make](../make/main.make.md), same as
   the LELO template.
 
@@ -37,8 +44,11 @@ The top level came from `lelo_gr02_sky130a`, with these fixes:
 - The dummy `rmetal4` in the default block sits at y 18200–18280, below where
   the top level met4 drops end (block y ≈ 18496). Under the drops it gave
   "Can't overlap those layers" and shorted `ui_in[0]` to `uo_out[0]`.
-- The diode sets `pj=1.8e6`. The `diode.sym` format reads `@pj`, so the
-  `perim=` used in LELO was ignored and LVS failed on the property.
+- The diode sets `perim=1.8e6`, the perimeter of the 0.45 µm square that
+  magic extracts. The sky130A `diode.sym` (open_pdks, and ciel 8afc834 and
+  4a46946) writes `perim=@perim`; with only `pj` set, the netlist got the
+  symbol's default `perim=4e6` and top-level LVS failed on the property.
+  `pj=1.8e6` stays, for a symbol that reads that instead.
 
 Generated IPs are DRC and LVS clean for both the block and the top level.
 `makegroups.py` in the workspace root uses this template to make student groups.
