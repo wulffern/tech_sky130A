@@ -56,6 +56,7 @@ C {devices/ipin.sym} -490 -170 0 0 {name=p13 lab=clk
 C {sky130_fd_pr/diode.sym} -320 -390 0 0 {name=D1[0]
 model=diode_pw2nd_05v5
 area=2.025e11
+perim=1.8e6
 pj=1.8e6
 spiceprefix=X
 }
