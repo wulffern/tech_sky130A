@@ -22,7 +22,8 @@ create:
     # Your email, if you so wish
     email: anon@anon.com
     # Your github site, usually <github username>.github.io
-    url: analogicus.github.io/${ip}/
+    # The repository name is added for you
+    url: analogicus.github.io
     doc:
       # Make docs
       libraries:
@@ -200,7 +201,7 @@ create:
 
     PREFIX=
     LIB=${IP}
-    CELL=tt_um_${cell}_analogicus
+    CELL=${CELL}
 
     #- Provide cells you want to check for the lvsall drcall commands
     CELLS = ${CELL} tt_um_${cell}_analogicus
@@ -257,7 +258,7 @@ create:
     The TinyTapeout top level ties `uio_oe[7:0]` low, drives `PWRUP_1V8` from
     `ui_in[0]` (with antenna diode) and puts `OSC_TEMP_1V8` on `uo_out[0]`. Pin
     positions match `tt_block_1x1_pg.def` from TinyTapeout tt-support-tools
-    (check with `cd work && make ttpins`).
+    (check with `cd work && make ttpins CELL=tt_um_${cell}_analogicus`).
 
 
     | Signal       | Direction | Domain  | Description                               |
@@ -306,7 +307,8 @@ create:
     | `info.yaml`                                       | Library, cell and documentation settings for CI         |
 
     The TinyTapeout pins sit where `tech/tt/tt_block_1x1_pg.def` puts them.
-    Don't move them, and check with `make ttpins` after editing the top level.
+    Don't move them, and check with `make ttpins` (see Commands) after editing
+    the top level.
 
     # Commands
 
@@ -315,10 +317,11 @@ create:
     ```sh
     make xview                                   # xschem
     magic ../design/${IP}/${CELL}.mag            # layout
-    make drc cdl lvs CELL=${CELL}                # check one cell
-    make drc cdl lvs                             # the TinyTapeout top level
-    make lpe CELL=${CELL}                        # extract parasitics
-    make ttpins                                  # TinyTapeout pin positions
+    make drc cdl lvs                             # check ${CELL}, the default
+    make lpe                                     # extract parasitics
+    # The TinyTapeout top level: check it, then its pin positions
+    make drc cdl lvs CELL=tt_um_${cell}_analogicus
+    make ttpins CELL=tt_um_${cell}_analogicus
     ```
 
     `CELLS` in `work/Makefile` lists the cells to check; add new ones there.
