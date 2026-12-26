@@ -33,13 +33,21 @@ template runs [rey_tt.sh](rey_tt.sh), which copies the files in `rey_tt/` into
 | `<CELL>.mag/.sch/.sym` | The default block: the two signals looped through two dummy metal resistors, so LVS has something to compare |
 | `sky130_fd_pr__diode_pw2nd_05v5_lc.mag` | The 0.45 × 0.45 µm antenna diode |
 
-`work/Makefile` defaults `CELL` to the top level, and `CELLS` lists both.
+`work/Makefile` defaults `CELL` to `<CELL>`, so `make drc cdl lvs` checks the
+cell you are drawing, and `CELLS` lists both. Give the top level by name:
+`make drc cdl lvs CELL=tt_um_<cell>_analogicus`.
+
+If you change the ports of `<CELL>`, as the tutorial does, the top level no
+longer matches it. Update the top level before you check it.
+
+`url` in `info.yaml` is only the domain. The docs action adds `/<ip>` itself
+(`baseurl` in jnw-actions), so a path there gives doubled links.
 
 The top level came from `lelo_gr02_sky130a`, with these fixes:
 
 - Its 43 signal ports match `tt/tt_block_1x1_pg.def` in name, rectangle and
   direction. The original LELO template had them mirrored in X. Run
-  `make ttpins` ([checkttpins](../script/checkttpins.md)) after editing.
+  `make ttpins CELL=tt_um_<cell>_analogicus` ([checkttpins](../script/checkttpins.md)) after editing.
 - The dummy `rmetal4` in the default block sits at y 18200–18280, below where
   the top level met4 drops end (block y ≈ 18496). Under the drops it gave
   "Can't overlap those layers" and shorted `ui_in[0]` to `uo_out[0]`.
