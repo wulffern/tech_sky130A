@@ -21,6 +21,9 @@ set dircolor(xschem_library$) red
 set dircolor(devices$) red
 
 
+set xschem_execute_scripts yes
+
+
 ###########################################################################
 #### DIRECTORY WHERE SIMULATIONS, NETLIST AND SIMULATOR OUTPUTS ARE PLACED
 ###########################################################################
