@@ -23,8 +23,10 @@ warning (the pinned SHA does not capture a dirty tree); pass ``--fail-on-dirty``
 to turn that into a hard error for a strictly reproducible delivery.
 """
 
+import json
 import os
 import re
+import shutil
 
 import subprocess
 
@@ -80,6 +82,63 @@ def on_origin(repo, sha):
     if not sha:
         return False
     return bool(git(repo, "branch", "-r", "--contains", sha, "--list", "origin/*"))
+
+
+def tool_repo(tool):
+    """Return (repo_info, version) of the python tool that is INSTALLED.
+
+    There can be several checkouts of a tool on a machine, so ask the python
+    that runs it where the package is, not the folder beside the IP. repo_info
+    is None for a tool that is not installed from a git checkout.
+    """
+    exe = shutil.which(tool)
+    if not exe:
+        return None, None
+    with open(exe, "rb") as f:
+        first = f.readline().decode(errors="replace").strip()
+    python = first[2:].split() if first.startswith("#!") else ["python3"]
+    code = ("import importlib.metadata as m, importlib.util as u, os;"
+            f"print(os.path.realpath(u.find_spec('{tool}').origin));"
+            f"print(m.version('{tool}'))")
+    try:
+        path, version = subprocess.check_output(
+            [*python, "-c", code], stderr=subprocess.DEVNULL,
+            text=True).split("\n")[:2]
+    except (subprocess.CalledProcessError, FileNotFoundError, ValueError):
+        return None, None
+    folder = os.path.dirname(path)
+    top = git(folder, "rev-parse", "--show-toplevel")
+    #- a venv inside some other repository is not the tool's repository
+    if not top or git(folder, "ls-files", "--error-unmatch",
+                      os.path.basename(path)) is None:
+        return None, version
+    return repo_info(folder), version
+
+
+def programs():
+    """Yield (name, version) of the EDA programs and the PDK."""
+    for name, args in (("magic", ["--version"]), ("ngspice", ["--version"]),
+                       ("xschem", ["--version"]), ("klayout", ["-v"])):
+        try:
+            out = subprocess.run([name, *args], capture_output=True, text=True,
+                                 stdin=subprocess.DEVNULL, timeout=60)
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            continue
+        m = re.search(r"(?:^|[\sV-])(\d+(?:\.\d+)+\w*|(?<=ngspice-)\d+)",
+                      out.stdout + out.stderr)
+        if m:
+            yield name, m.group(1)
+    node = os.path.join(os.environ.get("PDK_ROOT", ""),
+                        os.environ.get("PDK", "sky130A"),
+                        ".config", "nodeinfo.json")
+    try:
+        with open(node, encoding="utf-8") as f:
+            commit = json.load(f)["commit"]
+    except (OSError, ValueError, KeyError):
+        return
+    if isinstance(commit, dict):
+        commit = commit.get("open_pdks")
+    yield "open_pdks", commit
 
 
 def iter_links(ip_root):
@@ -149,12 +208,17 @@ def read_cicconf(path):
 @click.option("--extra", multiple=True, default=["../cpdk"], show_default=True,
               help="Extra repo paths (relative to --ip-root) to pin that are not "
                    "reachable via the tech/design symlinks, e.g. cpdk. Repeatable.")
+@click.option("--tool", multiple=True,
+              default=["cicconf", "cicpy", "cicsim", "cicspi", "cicwave"],
+              show_default=True,
+              help="Python tools to pin, at the commit that is installed. "
+                   "Repeatable.")
 @click.option("--fail-on-dirty/--no-fail-on-dirty", default=False, show_default=True,
               help="Abort if any dependency has uncommitted changes. Off by "
                    "default (dirty trees are common while iterating); the "
                    "modified files are listed as a warning instead. Turn on for "
                    "a strictly reproducible delivery.")
-def main(ip_root, out, source_config, include_self, extra, fail_on_dirty):
+def main(ip_root, out, source_config, include_self, extra, tool, fail_on_dirty):
     """Write a cicconf config.yaml pinning exact dependency commit SHAs."""
     ip_root = os.path.abspath(ip_root)
     monorepo_cfg = source_config or os.path.join(ip_root, "..", "config.yaml")
@@ -187,6 +251,21 @@ def main(ip_root, out, source_config, include_self, extra, fail_on_dirty):
 
     if not order:
         raise click.ClickException(f"No dependency links found under {ip_root}")
+
+    # The tools are pinned like the libraries. One that is not installed from
+    # git has no commit, and its version goes in the comments at the end.
+    versions = []
+    for t in tool:
+        info, version = tool_repo(t)
+        if info:
+            descs.setdefault(info["name"], "Tool")
+            add(info)
+        elif version:
+            versions.append((t, version))
+        else:
+            click.secho(f"  note: tool '{t}' is not installed, skipping",
+                        fg="yellow")
+    versions.extend(programs())
 
     # Report status and detect dirty / unpushed / remote-less repositories.
     dirty = []
@@ -238,6 +317,10 @@ def main(ip_root, out, source_config, include_self, extra, fail_on_dirty):
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write(header + "\n\n".join(chunks) + "\n")
+        if versions:
+            f.write("\n# Programs and PDK\n")
+            for name, version in versions:
+                f.write(f"#   {name:10s} {version}\n")
 
     click.echo(f"Wrote {out} ({len(order)} dependencies)")
     if dirty:

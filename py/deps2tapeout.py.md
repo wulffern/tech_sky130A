@@ -37,6 +37,10 @@ deliberately left out, because this is a lock file and not a project config.
 Repositories are discovered by walking the `tech` symlink and every symlink
 under `design/`, in that order, plus anything given with `--extra`.
 
+The python tools (cicconf, cicpy, cicsim, cicspi, cicwave) are pinned too, at
+the commit that is installed. The versions of Magic, ngspice, xschem and KLayout,
+and the commit of the PDK, are comments at the end of the file.
+
 | Option | Default | Meaning |
 |:-|:-|:-|
 | `--ip-root` | `..` | The IP directory holding `tech` and `design/` |
@@ -44,6 +48,7 @@ under `design/`, in that order, plus anything given with `--extra`.
 | `--source-config` | `<ip-root>/../config.yaml` | Where to inherit descriptions from |
 | `--include-self` / `--no-include-self` | include | Also pin the IP repository itself |
 | `--extra` | `../cpdk` | Repos not reachable through a symlink; repeatable |
+| `--tool` | `cicconf`, `cicpy`, `cicsim`, `cicspi`, `cicwave` | Python tools to pin; repeatable |
 | `--fail-on-dirty` | off | Abort instead of warning when a dependency has uncommitted changes |
 
 Dirty trees are common while iterating, so by default the modified files are
