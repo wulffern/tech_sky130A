@@ -110,17 +110,30 @@ along and across the shape):
 Read that as: 0.30 µm minimum width and spacing, 0.40 µm when the metal is a
 capacitor plate, and 0.03 µm of enclosure along a VIA1 with 0.06 µm across it.
 
+`width` and `space` are what a route normally gets. The smallest that the
+design rules allow is written beside them, for logic cells where every contact
+has to fit between two gates:
+
+| Key                                         | What it is                                                    |
+|---------------------------------------------|---------------------------------------------------------------|
+| `minspace`                                  | the smallest spacing of a metal or a cut                      |
+| `minwidth` on `CO`, `VIA1`, `VIA2`, `VIA3`  | the smallest cut, as magic draws it                           |
+| `<cut>minenclosure`, `<cut>minencOpposite`  | the smallest enclosure on all sides, and in one direction     |
+| `thinwidth` on `M1`                         | the smallest wire, where one passes between two gate contacts |
+| `area` on `M4`, `M5`                        | the smallest area, in units of 10 nm x 10 nm                  |
+
 `ROUTE` is the router's view of the stack rather than a DRC rule:
 
 ```json
-"ROUTE" : { "horizontalgrid": 30, "verticalgrid": 40,
+"ROUTE" : { "horizontalgrid": 30, "verticalgrid": 40, "track": 80,
             "pinlayer": "M1", "pintravel": "v",
             "costs": { "M1": 1, "M2": 2, "M3": 2, "M4": 2, "M5": 4 },
             "directions": { "M2": "v", "M3": "h", "M4": "v", "M5": "h" } }
 ```
 
 The two grids are on the same 10 nm scale as everything else, so routing is on
-a 0.30 µm horizontal and 0.40 µm vertical pitch. `costs` biases the router
+a 0.30 µm horizontal and 0.40 µm vertical pitch. `track` is the distance
+between the vertical tracks in a logic column, the same as between its gates. `costs` biases the router
 towards the cheap layers, `directions` fixes the preferred direction per
 layer, and `pinlayer`/`pintravel` say that pins are on `M1` and that the
 router may travel vertically on the pin layer, which is the cheapest thing it
