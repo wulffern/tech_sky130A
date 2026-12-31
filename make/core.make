@@ -476,6 +476,8 @@ deliver: preflight cdl gds lvs drc kdrc ant
 	-cp lpe/${CELL}_lvs.log ${TAPEOUT}/reports/lpe_lvs.log
 	cat ../tech/magic/deliver.tcl|perl -pe 's#{LIB}#${LIB}#ig;s#{CELL}#${CELL}#ig;' > deliver.tcl
 	magic -noconsole -dnull deliver.tcl
+	#- a p-well is not in the GDS, and Tiny Tapeout does not take a pin on it
+	perl -0pi -e 's/^ +LAYER pwell ;\n(?: +RECT [^\n]*\n)+//mg' ${TAPEOUT}/lef/${CELL}.lef
 	cp gds/${CELL}.gds ${TAPEOUT}/gds/${CELL}.gds
 	@test -d ${TAPEOUT}/docs || mkdir ${TAPEOUT}/docs
 	python3 ../tech/py/readme2tapeout.py --readme ../README.md --out ${TAPEOUT}/docs/info.md
