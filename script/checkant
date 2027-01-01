@@ -69,6 +69,10 @@ with open(antlog) as fi:
         elif(not startlog):
             continue
 
+        #- Magic tells how far it is for every 100 gates
+        if(re.search(r"^\s*\d+ gates analyzed",line)):
+            continue
+
         if(re.search(r"^Cell:",line) or re.search(r"^antennacheck finished",line)):
             data = parseCell(buff)
             if(data is not None):
